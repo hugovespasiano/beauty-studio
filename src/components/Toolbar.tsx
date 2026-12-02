@@ -79,9 +79,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   ];
 
   return (
-    <div className="w-full bg-zinc-950/95 border-t border-white/10 z-20 backdrop-blur-xl flex flex-col">
+    <div className="w-full lg:w-[380px] lg:shrink-0 bg-zinc-950/95 border-t lg:border-t-0 lg:border-l border-white/10 z-20 backdrop-blur-xl flex flex-col lg:justify-between">
       {/* Category control panel */}
-      <div className="p-3 md:px-6 min-h-[110px] flex flex-col justify-center border-b border-white/5">
+      <div className="p-3 md:px-5 lg:p-5 min-h-[110px] lg:flex-1 lg:overflow-y-auto flex flex-col justify-center lg:justify-start border-b border-white/5">
         {/* Rosto tab */}
         {activeTab === 'face' && (
           <div className="flex flex-col gap-2.5">
@@ -409,7 +409,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               {/* Botão Instagram Antes x Depois */}
               <button
                 onClick={onGenerateInstagramPost}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-medium shadow-md shadow-pink-600/20 active:scale-95"
+                className="btn-raised-primary flex items-center gap-1.5 px-3 py-1 rounded-lg text-white text-xs font-medium"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 <span>Gerar Post Instagram</span>
@@ -419,8 +419,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         )}
       </div>
 
-      {/* Main navigation tabs */}
-      <div className="grid grid-cols-8 gap-1 px-2 py-2">
+      {/* Main navigation tabs: horizontal scroll on mobile, 4x2 grid on desktop */}
+      <div className="flex overflow-x-auto lg:grid lg:grid-cols-4 gap-2 px-3 py-2.5 lg:p-4">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -437,10 +437,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   setToolMode('view');
                 }
               }}
-              className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all ${
+              className={`btn-raised-tab min-w-[68px] shrink-0 lg:min-w-0 flex flex-col items-center justify-center py-2 px-2 rounded-xl ${
                 isActive
-                  ? 'bg-rose-500/15 text-rose-300 font-medium border border-rose-500/30'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
+                  ? 'btn-raised-tab-active text-rose-200 font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Icon className={`w-4 h-4 mb-1 ${isActive ? 'text-rose-400 scale-110' : ''}`} />

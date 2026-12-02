@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Sparkles, Undo2, Redo2, RotateCcw, Download, ImagePlus, ShieldCheck } from 'lucide-react';
+import { Undo2, Redo2, RotateCcw, Download, ImagePlus, ShieldCheck } from 'lucide-react';
 
 interface HeaderProps {
   canUndo: boolean;
@@ -39,18 +39,20 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="h-14 bg-zinc-950/90 border-b border-white/10 px-3 md:px-5 flex items-center justify-between z-20 backdrop-blur-md">
       {/* Brand & Badge */}
       <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-rose-600 via-pink-500 to-amber-300 p-0.5 shadow-md shadow-rose-500/20">
-          <div className="w-full h-full bg-zinc-950 rounded-[7px] flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-rose-400" />
-          </div>
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-rose-600 via-pink-500 to-amber-300 p-0.5 shadow-md shadow-rose-500/20 overflow-hidden">
+          <img
+            src="/auraglow-logo.jpg"
+            alt="AuraGlow"
+            className="w-full h-full object-cover rounded-[6px]"
+          />
         </div>
         <div>
           <div className="flex items-center gap-1.5">
             <span className="font-bold text-sm tracking-wide bg-gradient-to-r from-rose-200 via-pink-200 to-amber-200 bg-clip-text text-transparent">
-              Beauty Studio
+              AuraGlow
             </span>
             <span className="text-[10px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded border border-rose-500/30 font-semibold uppercase">
-              Pro
+              Studio
             </span>
           </div>
           <div className="flex items-center gap-1 text-[10px] text-zinc-400">
@@ -98,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({
         />
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-white/10 transition-all flex items-center gap-1.5 text-xs font-medium"
+          className="btn-raised px-2.5 py-1.5 rounded-xl text-zinc-200 hover:text-white flex items-center gap-1.5 text-xs font-medium"
         >
           <ImagePlus className="w-4 h-4 text-rose-400" />
           <span className="hidden sm:inline">Nova Foto</span>
@@ -106,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={onExport}
-          className="px-3 py-2 rounded-xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 hover:from-rose-500 hover:to-pink-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-rose-600/30 transition-all active:scale-95"
+          className="btn-raised-primary px-3.5 py-1.5 rounded-xl text-white font-semibold text-xs flex items-center gap-1.5"
         >
           <Download className="w-4 h-4" />
           <span>Salvar</span>

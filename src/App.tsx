@@ -109,7 +109,7 @@ export function App() {
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#0b0d13] text-gray-100 overflow-hidden font-sans">
+    <div className="flex flex-col h-[100dvh] w-screen bg-[#0b0d13] text-gray-100 overflow-hidden font-sans">
       {/* Top Bar */}
       <Header
         canUndo={canUndo}
@@ -121,36 +121,39 @@ export function App() {
         onExport={handleExport}
       />
 
-      {/* Main Interactive Stage */}
-      <CanvasEditor
-        originalImage={originalImage}
-        toolMode={toolMode}
-        brushRadius={brushRadius}
-        brushStrength={brushStrength}
-        onHistoryChange={(undo, redo) => {
-          setCanUndo(undo);
-          setCanRedo(redo);
-        }}
-        editorRef={editorRef}
-      />
+      {/* Responsive Studio Workspace: stacked on mobile/tablet, side-by-side on desktop */}
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        {/* Main Interactive Stage */}
+        <CanvasEditor
+          originalImage={originalImage}
+          toolMode={toolMode}
+          brushRadius={brushRadius}
+          brushStrength={brushStrength}
+          onHistoryChange={(undo, redo) => {
+            setCanUndo(undo);
+            setCanRedo(redo);
+          }}
+          editorRef={editorRef}
+        />
 
-      {/* Bottom Toolset */}
-      <Toolbar
-        toolMode={toolMode}
-        setToolMode={setToolMode}
-        brushRadius={brushRadius}
-        setBrushRadius={setBrushRadius}
-        brushStrength={brushStrength}
-        setBrushStrength={setBrushStrength}
-        onAutoSlimFace={handleAutoSlimFace}
-        onApplySkinSmoothing={handleApplySkinSmoothing}
-        onApplyHairGloss={handleApplyHairGloss}
-        onApplyStudioLighting={handleApplyStudioLighting}
-        onApplyLipstick={handleApplyLipstick}
-        onApplyTeethWhitening={handleApplyTeethWhitening}
-        onApplyEyeBagsRemoval={handleApplyEyeBagsRemoval}
-        onGenerateInstagramPost={handleGenerateInstagramPost}
-      />
+        {/* Bottom Toolset (mobile/tablet) / Right Studio Sidebar (desktop) */}
+        <Toolbar
+          toolMode={toolMode}
+          setToolMode={setToolMode}
+          brushRadius={brushRadius}
+          setBrushRadius={setBrushRadius}
+          brushStrength={brushStrength}
+          setBrushStrength={setBrushStrength}
+          onAutoSlimFace={handleAutoSlimFace}
+          onApplySkinSmoothing={handleApplySkinSmoothing}
+          onApplyHairGloss={handleApplyHairGloss}
+          onApplyStudioLighting={handleApplyStudioLighting}
+          onApplyLipstick={handleApplyLipstick}
+          onApplyTeethWhitening={handleApplyTeethWhitening}
+          onApplyEyeBagsRemoval={handleApplyEyeBagsRemoval}
+          onGenerateInstagramPost={handleGenerateInstagramPost}
+        />
+      </div>
     </div>
   );
 }

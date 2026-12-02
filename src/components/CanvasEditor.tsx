@@ -222,8 +222,16 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
       ref={containerRef}
       className="relative flex-1 w-full flex items-center justify-center overflow-hidden bg-gradient-to-b from-[#0d0f17] to-[#07080b] p-2 select-none"
     >
+      {/* Subtle studio watermark */}
+      <img
+        src="/auraglow-logo.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute w-72 h-72 md:w-96 md:h-96 object-contain opacity-10 rounded-3xl"
+      />
+
       {/* Canvas container */}
-      <div className="relative max-h-full max-w-full flex items-center justify-center shadow-2xl rounded-xl overflow-hidden border border-white/5">
+      <div className="relative z-10 max-h-full max-w-full flex items-center justify-center shadow-2xl rounded-xl overflow-hidden border border-white/5">
         <canvas
           ref={canvasRef}
           onPointerDown={handlePointerDown}
