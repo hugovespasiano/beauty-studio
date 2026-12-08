@@ -20,3 +20,77 @@
     overflow-x: hidden;
   }
 }
+
+@layer components {
+  .btn-raised {
+    position: relative;
+    background: linear-gradient(180deg, #27272a 0%, #18181b 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 4px 0 #09090b,
+      0 6px 14px rgba(0, 0, 0, 0.45);
+    transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+  }
+
+  .btn-raised:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+
+  .btn-raised:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 1px 0 #09090b,
+      0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  .btn-raised-primary {
+    position: relative;
+    background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 4px 0 #881337,
+      0 6px 16px rgba(244, 63, 94, 0.35);
+    transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+  }
+
+  .btn-raised-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .btn-raised-primary:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.25),
+      0 1px 0 #881337,
+      0 2px 8px rgba(244, 63, 94, 0.25);
+  }
+
+  .btn-raised-tab {
+    position: relative;
+    background: linear-gradient(180deg, #1f1f23 0%, #141418 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 3px 0 #09090b;
+    transition: transform 120ms ease, box-shadow 120ms ease, background 150ms ease, border-color 150ms ease;
+  }
+
+  .btn-raised-tab:active {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 1px 0 #09090b;
+  }
+
+  .btn-raised-tab-active {
+    background: linear-gradient(180deg, rgba(244, 63, 94, 0.28) 0%, rgba(190, 18, 60, 0.22) 100%);
+    border-color: rgba(251, 113, 133, 0.45);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 3px 0 #4c0519,
+      0 4px 12px rgba(244, 63, 94, 0.22);
+  }
+}

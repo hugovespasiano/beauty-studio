@@ -1,6 +1,6 @@
 {
-  "name": "Beauty Studio Pro",
-  "short_name": "Beauty Studio",
+  "name": "AuraGlow Studio",
+  "short_name": "AuraGlow",
   "description": "Editor estético profissional 100% on-device com privacidade total.",
   "start_url": "/",
   "display": "standalone",
@@ -9,9 +9,9 @@
   "theme_color": "#0b0d13",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/auraglow-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ]

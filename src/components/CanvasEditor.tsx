@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { WarpEngine } from '../engine/warpEngine';
 import { EraserEngine } from '../engine/eraserEngine';
-import { Eye, ImagePlus, ShieldCheck, Sparkles } from 'lucide-react';
+import { Eye, ImagePlus, ShieldCheck } from 'lucide-react';
 
 const MAX_WORKING_DIMENSION = 2048;
 const MAX_HISTORY_STEPS = 10;
@@ -257,11 +257,15 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
     >
       {!originalImage ? (
         <div className="flex flex-col items-center justify-center text-center max-w-sm px-6 py-10 rounded-3xl bg-zinc-900/50 border border-white/10 backdrop-blur-md shadow-2xl">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-rose-600/20 via-pink-500/20 to-amber-300/20 border border-rose-500/30 flex items-center justify-center mb-5">
-            <Sparkles className="w-8 h-8 text-rose-400" />
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-rose-600 via-pink-500 to-amber-300 p-0.5 shadow-lg shadow-rose-500/20 overflow-hidden mb-5">
+            <img
+              src="/auraglow-logo.jpg"
+              alt="AuraGlow Studio"
+              className="w-full h-full object-cover rounded-[14px]"
+            />
           </div>
           <h2 className="text-lg font-semibold text-white tracking-tight mb-1.5">
-            Estúdio Pronto para Editar
+            AuraGlow Studio
           </h2>
           <p className="text-xs text-zinc-400 leading-relaxed mb-6">
             Escolha uma foto da galeria ou tire uma selfie. Toda a edição acontece no seu aparelho, com privacidade total.
@@ -278,7 +282,7 @@ export const CanvasEditor: React.FC<CanvasEditorProps> = ({
           />
           <button
             onClick={() => emptyFileInputRef.current?.click()}
-            className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 hover:from-rose-500 hover:to-pink-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 active:scale-95 transition-all"
+            className="btn-raised-primary w-full py-3.5 px-6 rounded-2xl text-white font-semibold text-sm flex items-center justify-center gap-2"
           >
             <ImagePlus className="w-5 h-5" />
             <span>Escolher Foto da Galeria</span>

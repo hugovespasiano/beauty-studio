@@ -764,10 +764,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   setToolMode('view');
                 }
               }}
-              className={`min-w-[60px] sm:min-w-0 shrink-0 flex flex-col items-center justify-center py-2 sm:py-1.5 px-1.5 rounded-xl transition-all ${
+              className={`min-w-[60px] sm:min-w-0 shrink-0 flex flex-col items-center justify-center py-2 sm:py-1.5 px-1.5 rounded-xl btn-raised-tab ${
                 isActive
-                  ? 'bg-rose-500/15 text-rose-300 font-medium border border-rose-500/30'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5'
+                  ? 'btn-raised-tab-active text-rose-200 font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Icon className={`w-4 h-4 mb-1 ${isActive ? 'text-rose-400 scale-110' : ''}`} />
