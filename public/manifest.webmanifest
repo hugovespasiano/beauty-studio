@@ -1,0 +1,18 @@
+{
+  "name": "Beauty Studio Pro",
+  "short_name": "Beauty Studio",
+  "description": "Editor estético profissional 100% on-device com privacidade total.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d13",
+  "theme_color": "#0b0d13",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

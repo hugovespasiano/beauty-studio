@@ -4,6 +4,8 @@
  * Running 100% on-device via high-performance pixel displacement buffers.
  */
 
+import type { FaceRegions } from './faceMeshEngine';
+
 export interface WarpPoint {
   x: number;
   y: number;
@@ -110,18 +112,53 @@ export class WarpEngine {
 
   /**
    * Automatic Face Slimming: applies gentle bilateral inward compression
-   * to the lower third of the face (jawline & cheeks).
+   * to the lower third of the face (jawline & cheeks), anchored to MediaPipe FaceMesh landmarks when available.
    */
   static autoSlimFace(
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
-    intensity: number = 0.35 // 0.0 to 1.0
+    intensity: number = 0.35, // 0.0 to 1.0
+    faceRegions?: FaceRegions | null
   ) {
     if (intensity <= 0) return;
 
-    // Approximate facial center and jawline coordinates
-    // In full pipeline, these anchor to MediaPipe FaceMesh landmarks (indices 234, 454, 152)
+    if (faceRegions && faceRegions.jawLeft.length >= 6 && faceRegions.jawRight.length >= 6) {
+      const { faceCenter, faceWidth, jawLeft, jawRight, chin } = faceRegions;
+      const pushDist = faceWidth * 0.065 * intensity;
+      const radius = faceWidth * 0.34;
+
+      // Target upper-jaw / cheekbone contour (index 2) and lower jawline (index 5)
+      const anchors = [
+        { pt: jawLeft[2], scale: 0.75 },
+        { pt: jawLeft[5], scale: 1.0 },
+        { pt: jawRight[2], scale: 0.75 },
+        { pt: jawRight[5], scale: 1.0 },
+      ];
+
+      for (const { pt, scale } of anchors) {
+        const dirX = faceCenter.x - pt.x;
+        const dirY = (chin.y - pt.y) * 0.15;
+        const len = Math.hypot(dirX, dirY) || 1;
+        const moveX = (dirX / len) * pushDist * scale;
+        const moveY = (dirY / len) * pushDist * scale;
+
+        this.applyPush(
+          ctx,
+          width,
+          height,
+          pt.x,
+          pt.y,
+          pt.x + moveX,
+          pt.y + moveY,
+          radius,
+          intensity * 0.65 * scale
+        );
+      }
+      return;
+    }
+
+    // Fallback heuristic coordinates when no face landmarks are detected
     const centerX = width * 0.5;
     const jawY = height * 0.62;
     const cheekY = height * 0.52;

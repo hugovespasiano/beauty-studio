@@ -1,57 +1,54 @@
 # 💄 Beauty Studio Pro
 
-Aplicativo de edição estética facial e corporal de alta precisão com processamento **100% On-Device** (executado localmente no dispositivo), desenvolvido com foco no **Samsung Galaxy S25** (Snapdragon 8 Elite).
+Aplicativo de edição estética facial e corporal de alta precisão com processamento **100% On-Device** (executado localmente no dispositivo, sem envio de fotos para servidores externos e com custo operacional zero). Compatível com **Android (7.0+ / recomendado 10+ com 4–8 GB RAM)**, **iOS (15+ via PWA ou Capacitor)** e **Web Desktop**.
 
 ---
 
-## ✨ Recursos Implementados
+## ✨ Recursos Já Implementados
 
-1. **🌟 Afinar Rosto & Mandíbula:**
-   - Modo automático de contorno V-Line.
-   - Pincel interativo de modelagem (Liquify / Deformação de malha).
-2. **✨ Suavização de Pele & Poros:**
-   - Filtro bilateral preservador de bordas: suaviza marcas e poros sem deixar a pele artificial ou com aspecto de plástico.
-   - Controle de *Skin Glow* e radiância.
-3. **🪄 Borracha Inteligente (Inpainting):**
-   - Remova espinhas, manchas ou fios soltos pintando sobre a área. O motor local preenche e mescla a textura ao soltar o dedo.
-4. **💃 Modelador Corporal:**
-   - Pincel de contorno e modelagem de cintura e silhueta.
-5. **💇‍♀️ Brilho Capilar:**
-   - Realce de luz e reflexos naturais no cabelo.
-6. **☀️ Luz Studio & Golden Hour:**
-   - Ajustes de temperatura de cor, contraste de estúdio e iluminação suave.
-7. **👁️ Comparador Antes x Depois:**
-   - Botão para inspecionar instantaneamente a foto original a qualquer momento.
-8. **💾 Exportação em Alta Resolução:**
-   - Download imediato da foto final preservando a nitidez da imagem.
+1. **🧠 IA Visual Local (MediaPipe Tasks Vision — Apache 2.0):**
+   - **Face Mesh (468+ pontos e íris):** detecção automática dos marcos faciais ao abrir a foto (`src/engine/faceMeshEngine.ts`).
+   - **Auto V-Line:** afinamento de rosto e mandíbula ancorado nos pontos anatômicos (`src/engine/warpEngine.ts`) + pincel manual *Liquify*.
+2. **✨ Pele com Máscara Anatômica:**
+   - Suavização preservadora de bordas com proteção automática de olhos, sobrancelhas e lábios + controle de *Skin Glow* (`src/engine/skinEngine.ts`).
+3. **💋 Maquiagem Virtual & Olhar:**
+   - Batom (Matte e Gloss) com recorte interno para não pintar os dentes, clareamento dental, anti-olheiras, delineador, sombra esfumada, preenchimento de sobrancelhas e lentes de contato virtuais (*Mel, Verde, Avelã, Azul*) (`src/engine/makeupEngine.ts`).
+4. **💇‍♀️ Cabelo IA (Hair Segmenter):**
+   - Segmentação capilar local (`src/engine/hairEngine.ts`) para brilho seletivo de salão e teste de 5 tonalidades capilares.
+5. **📷 Bokeh 85mm f/1.4 & Remoção de Fundo:**
+   - Segmentação de retrato local (`src/engine/bokehEngine.ts`) com desfoque fotográfico, fundo estúdio escuro e recorte transparente.
+6. **🪄 Borracha Inteligente & Nitidez HD:**
+   - Inpainting local com síntese de textura da pele ao redor (`src/engine/eraserEngine.ts`).
+   - **Nitidez HD** (`FiltersEngine.applySmartHD`) com *Contrast-Adaptive Sharpening* e redução de blocos JPEG para fotos vindas do WhatsApp/Instagram.
+7. **📱 PWA Offline, Memória Otimizada & Exportação:**
+   - Resolução de trabalho adaptativa (`2048px`) e histórico limitado (`10` passos) para rodar com fluidez em celulares intermediários (`src/components/CanvasEditor.tsx`).
+   - PWA instalável 100% offline (`public/manifest.webmanifest`, `public/sw.js`), compartilhamento nativo (`navigator.share`) e gerador de card **Antes x Depois 4:5** para Instagram.
+   - Governança comercial completa: [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) e [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
 
 ---
 
-## 🧠 Engenharia On-Device & Inteligência Visual (Mesa Estratégica)
+## 🗺️ Próximos Passos Planejados ([ROADMAP.md](ROADMAP.md))
 
-O Beauty Studio Pro adota a arquitetura de processamento em borda (*Edge / On-Device Processing*) resgatada do acervo da Mesa Estratégica da Vespasiano Labs:
-
-1. **🪄 Inpainting Local com Poisson Blending (`acly/krita-ai-diffusion` — Prints 401-402):**
-   - Em vez de um mero filtro de desfoque (*blur*) que destrói a textura natural, a borracha inteligente utiliza síntese de textura baseada em patches circunvizinhos. Preserva o relevo e os poros originais da pele, eliminando manchas e espinhas com resultado imperceptível.
-2. **✂️ Segmentação de Silhueta e Bloqueio de Cenário (`NoBG.space` — Print 227):**
-   - Máscara de segmentação anatômica executada via WebAssembly local. Permite aplicar a modelagem corporal (afinar cintura, modelar silhueta) **congelando o fundo da foto**, o que impede de forma definitiva o "efeito azulejo torto" ou paredes deformadas.
-3. **↔️ Cortina Tátil Antes x Depois (`Emil Kowalski Motion` — Prints 203 e 252-259):**
-   - Slider tátil de tela dividida (*split screen*) de alta precisão com física inercial calibrada para o toque do polegar no Galaxy S25.
+- **Identidade Visual & UX de Estúdio:** criação de ícone oficial, logomarca, presets de 1 clique e personalização do card Antes x Depois.
+- **Painel Admin & Assinaturas (Asaas — PIX/Cartão):**
+  - **Admin Master (Suporte):** acesso gratuito vitalício, controle total de usuárias, extensão/redução de dias de teste, bloqueio/desbloqueio e envio de link de pagamento.
+  - **Admin Sócia / Gestora (Esposa):** acesso gratuito vitalício, gestão de convites e envio de link de pagamento Asaas, com trava permitindo conceder **até 7 dias grátis uma única vez por usuária**.
+- **Publicação nas Lojas & Fase 3:** projeto `ios/` (`npx cap add ios`), faturamento nativo nas lojas (Play Store / App Store) e avaliação de inpainting avançado (LaMa ONNX).
 
 ---
 
 ## 🚀 Como Rodar o Projeto
 
-### Modo Web / Preview Rápido:
+### Modo Web / PWA Local
 ```bash
-cd beauty-studio
+npm install
 npm run dev
 ```
 
-### Compilar para Android (Capacitor):
+### Build, Lint e Sincronização Android (Capacitor)
 ```bash
 npm run build
-npx cap sync
+npm run lint
+npx cap sync android
 npx cap open android
 ```
-*(Abra no Android Studio e instale diretamente no seu Galaxy S25 via cabo USB ou Wi-Fi debugging).*

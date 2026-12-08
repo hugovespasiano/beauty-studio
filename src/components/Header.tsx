@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { Sparkles, Undo2, Redo2, RotateCcw, Download, ImagePlus, ShieldCheck } from 'lucide-react';
 
 interface HeaderProps {
+  hasImage: boolean;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -12,6 +13,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  hasImage,
   canUndo,
   canRedo,
   onUndo,
@@ -53,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
               Pro
             </span>
           </div>
-          <div className="flex items-center gap-1 text-[10px] text-zinc-400">
+          <div className="hidden sm:flex items-center gap-1 text-[10px] text-zinc-400">
             <ShieldCheck className="w-3 h-3 text-emerald-400" />
             <span>Processamento 100% Local</span>
           </div>
@@ -80,7 +82,8 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
         <button
           onClick={onReset}
-          className="p-1.5 rounded-lg text-zinc-300 hover:text-rose-400 hover:bg-rose-500/10 transition-all"
+          disabled={!hasImage || !canUndo}
+          className="p-1.5 rounded-lg text-zinc-300 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-30 disabled:pointer-events-none transition-all"
           title="Restaurar Original"
         >
           <RotateCcw className="w-4 h-4" />
@@ -106,7 +109,8 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={onExport}
-          className="px-3 py-2 rounded-xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 hover:from-rose-500 hover:to-pink-500 text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-rose-600/30 transition-all active:scale-95"
+          disabled={!hasImage}
+          className="px-3 py-2 rounded-xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 hover:from-rose-500 hover:to-pink-500 disabled:opacity-35 disabled:pointer-events-none text-white font-medium text-xs flex items-center gap-1.5 shadow-lg shadow-rose-600/30 transition-all active:scale-95"
         >
           <Download className="w-4 h-4" />
           <span>Salvar</span>

@@ -91,4 +91,66 @@ export class FiltersEngine {
 
     ctx.putImageData(imgData, 0, 0);
   }
+
+  /**
+   * Smart HD Enhancement (Contrast-Adaptive Sharpening + JPEG Deblocking).
+   * Restores crispness to compressed WhatsApp/Instagram photos without AI artifacts.
+   */
+  static applySmartHD(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    intensity: number = 0.65
+  ) {
+    if (intensity <= 0 || width < 3 || height < 3) return;
+
+    const srcData = ctx.getImageData(0, 0, width, height);
+    const dstData = ctx.createImageData(width, height);
+    const src = srcData.data;
+    const dst = dstData.data;
+    dst.set(src);
+
+    const strength = Math.min(1, Math.max(0, intensity)) * 0.85;
+
+    for (let y = 1; y < height - 1; y++) {
+      const rowOffset = y * width;
+      for (let x = 1; x < width - 1; x++) {
+        const idx = (rowOffset + x) * 4;
+        const top = ((y - 1) * width + x) * 4;
+        const bottom = ((y + 1) * width + x) * 4;
+        const left = (rowOffset + (x - 1)) * 4;
+        const right = (rowOffset + (x + 1)) * 4;
+
+        for (let c = 0; c < 3; c++) {
+          const center = src[idx + c];
+          const t = src[top + c];
+          const b = src[bottom + c];
+          const l = src[left + c];
+          const r = src[right + c];
+
+          const minVal = Math.min(center, t, b, l, r);
+          const maxVal = Math.max(center, t, b, l, r);
+          const contrast = maxVal - minVal;
+
+          // Subtle deblocking on flat regions (reduces WhatsApp JPEG blocks)
+          if (contrast < 10) {
+            const avg = (t + b + l + r + center * 2) / 6;
+            dst[idx + c] = Math.round(center * 0.7 + avg * 0.3);
+            continue;
+          }
+
+          // Contrast-Adaptive Sharpening: peak boost on medium details, dampened on hard edges
+          const amp = Math.sqrt(Math.min(minVal, 255 - maxVal) / Math.max(1, maxVal));
+          const weight = -amp * strength * 0.38;
+          const sharpened = (center + (t + b + l + r) * weight) / (1 + 4 * weight);
+
+          // Clamp within local min/max + small margin to prevent ringing halos
+          const clamped = Math.max(minVal - 8, Math.min(maxVal + 8, sharpened));
+          dst[idx + c] = Math.max(0, Math.min(255, Math.round(clamped)));
+        }
+      }
+    }
+
+    ctx.putImageData(dstData, 0, 0);
+  }
 }

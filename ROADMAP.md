@@ -30,15 +30,21 @@ Planejamento estratégico de desenvolvimento do **Beauty Studio Pro**, focado no
 
 ---
 
-### ⏳ Fase 2: IA Local com MediaPipe & Visão Computacional (Próxima Etapa)
-- [ ] **MediaPipe Face Mesh (468 pontos):**
-  - Detecção automática instantânea dos marcos faciais da usuária ao abrir a foto.
-  - Alinhamento automático milimétrico do queixo, boca, olhos e nariz sem necessidade de marcação manual.
-- [ ] **OpenMakeupSDK Facial Mapping:**
+### ✅ Fase 2: IA Local com MediaPipe & Visão Computacional (Concluída)
+- [x] **MediaPipe Face Mesh (468 pontos):**
+  - Detecção automática instantânea dos marcos faciais da usuária ao abrir a foto (`faceMeshEngine.ts`).
+  - Alinhamento automático milimétrico do queixo, boca, olhos e nariz sem necessidade de marcação manual (`warpEngine.ts` e `makeupEngine.ts`).
+- [x] **OpenMakeupSDK Facial Mapping:**
   - Aplicação de delineador, sombra com esfumado e correção de falhas em sobrancelhas.
   - Lentes de contato virtuais sutis (mel, verde, avelã, azul).
-- [ ] **Remoção de Fundo / Efeito Bokeh:**
-  - Segmentação do sujeito com desfoque de lente fotográfica (85mm f/1.4).
+- [x] **Remoção de Fundo / Efeito Bokeh:**
+  - Segmentação do sujeito com desfoque de lente fotográfica (85mm f/1.4), fundo estúdio escuro e recorte transparente (`bokehEngine.ts`).
+- [x] **Pele Anatômica, Cabelo IA, Nitidez HD & Memória:**
+  - Máscara de proteção facial na suavização de pele (`skinEngine.ts`).
+  - Segmentação real de cabelo (`hairEngine.ts` + `hair_segmenter.tflite`) com brilho e teste de tonalidade.
+  - Nitidez HD adaptativa para fotos comprimidas (`filtersEngine.ts`) e borracha com síntese de textura (`eraserEngine.ts`).
+  - Proteção de RAM (resolução máxima de trabalho 2048px e histórico limitado a 10 passos).
+  - Governança comercial (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `PRIVACY_POLICY.md`).
 
 ---
 
@@ -49,11 +55,25 @@ Planejamento estratégico de desenvolvimento do **Beauty Studio Pro**, focado no
 
 ---
 
-### ⏳ Fase 4: Otimização Mobile & Publicação (Play Store)
-- [ ] Build do APK/AAB assinado para Android.
-- [ ] Teste físico com fotos reais de alta resolução (12 MP e 50 MP) no Galaxy S25.
-- [ ] Integração de faturamento in-app (Google Play Billing / RevenueCat) para compra vitalícia ou anual.
-- [ ] Configuração de exportação direta para o álbum de fotos do Android via `@capacitor/filesystem`.
+### ⏳ Fase 4: Identidade Visual, UX de Estúdio & Painel Admin (Asaas)
+- [ ] **Marca, Ícone & Interface Padrão de Mercado:**
+  - Criação do ícone oficial do app, logomarca e refinamento visual inspirado nos grandes editores (Facetune/AirBrush), mantendo a experiência limpa, sem paywalls abusivos e sem anúncios.
+  - Presets de 1 clique (*Look Natural*, *Make Dia*, *Glamour Noite*, *Foto WhatsApp HD*) e personalização do card Antes x Depois com a marca do estúdio.
+- [ ] **Painel Admin & Assinaturas Recorrentes (Asaas — PIX/Cartão):**
+  - Integração com **Asaas** para assinatura mensal recorrente (PWA / acesso web direto) com custo fixo zero.
+  - **Controle de Acesso em 2 Níveis (RBAC):**
+    - **Admin Master (Suporte Técnico / Hugo):** acesso vitalício gratuito, controle total de usuárias, extensão/redução ilimitada de dias de teste, bloqueio/desbloqueio manual e envio de link de pagamento Asaas.
+    - **Admin Sócia / Gestora (Esposa):** acesso vitalício gratuito, gestão de convites para amigas/clientes e envio de link de pagamento Asaas, **com trava de segurança permitindo conceder até 7 dias grátis uma única vez por usuária** (sem renovação infinita de trial).
+  - Bloqueio automático do acesso Pro ao término do período de teste caso não haja assinatura ativa no Asaas.
+
+---
+
+### ⏳ Fase 5: Otimização Mobile & Publicação (Google Play & Apple App Store)
+- [x] Configuração de **PWA Instalável 100% Offline** (`manifest.webmanifest`, `sw.js`) e compartilhamento nativo (`navigator.share`).
+- [ ] Geração do projeto nativo **iOS** (`npx cap add ios`) para Apple App Store (iOS 15+).
+- [ ] Build do APK/AAB assinado para Android e teste físico em aparelhos intermediários (4–8 GB RAM) e topo de linha.
+- [ ] Integração de faturamento nativo nas lojas (Google Play Billing / Apple StoreKit via RevenueCat) para builds publicados na Play Store e App Store.
+- [ ] Configuração de exportação direta para o álbum de fotos via `@capacitor/filesystem`.
 
 ---
 

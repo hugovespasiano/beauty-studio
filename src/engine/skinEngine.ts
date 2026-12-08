@@ -4,21 +4,57 @@
  * Smoothes blemishes and texture without blurring eyes, lips, or hair strands.
  */
 
+import type { FaceRegions, Point2D } from './faceMeshEngine';
+
+function drawMaskPolygon(ctx: CanvasRenderingContext2D, points: Point2D[]) {
+  if (points.length < 3) return;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) {
+    ctx.lineTo(points[i].x, points[i].y);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function buildSkinProtectionMask(width: number, height: number, faceRegions: FaceRegions): Uint8ClampedArray {
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = width;
+  maskCanvas.height = height;
+  const mCtx = maskCanvas.getContext('2d')!;
+
+  // White = skin smoothing allowed; Black = protected facial features (eyes, brows, lips)
+  mCtx.fillStyle = '#ffffff';
+  mCtx.fillRect(0, 0, width, height);
+
+  mCtx.save();
+  mCtx.filter = 'blur(3px)';
+  mCtx.fillStyle = '#000000';
+  drawMaskPolygon(mCtx, faceRegions.leftEye);
+  drawMaskPolygon(mCtx, faceRegions.rightEye);
+  drawMaskPolygon(mCtx, faceRegions.lipsOuter);
+
+  const leftBrow = [...faceRegions.leftEyebrow.slice(0, 5), ...faceRegions.leftEyebrow.slice(5).reverse()];
+  const rightBrow = [...faceRegions.rightEyebrow.slice(0, 5), ...faceRegions.rightEyebrow.slice(5).reverse()];
+  drawMaskPolygon(mCtx, leftBrow);
+  drawMaskPolygon(mCtx, rightBrow);
+  mCtx.restore();
+
+  return mCtx.getImageData(0, 0, width, height).data;
+}
+
 export class SkinEngine {
   /**
    * Applies an edge-preserving skin softening filter to the canvas context.
-   * @param ctx Target canvas 2D context
-   * @param width Canvas width
-   * @param height Canvas height
-   * @param smoothing 0.0 to 1.0 (smoothness intensity)
-   * @param brightnessBoost -0.5 to 0.5 (subtle skin glow / luminance)
+   * When FaceRegions are provided, protects eyes, eyebrows, and lips from blurring.
    */
   static applySkinSmoothing(
     ctx: CanvasRenderingContext2D,
     width: number,
     height: number,
     smoothing: number = 0.4,
-    brightnessBoost: number = 0.05
+    brightnessBoost: number = 0.05,
+    faceRegions?: FaceRegions | null
   ) {
     if (smoothing <= 0 && brightnessBoost === 0) return;
 
@@ -26,6 +62,7 @@ export class SkinEngine {
     const data = imgData.data;
     const output = ctx.createImageData(width, height);
     const outData = output.data;
+    const protectionMask = faceRegions ? buildSkinProtectionMask(width, height, faceRegions) : null;
 
     // Fast selective bilateral smoothing:
     // Radius of neighborhood
@@ -42,11 +79,12 @@ export class SkinEngine {
         const cb = data[centerIdx + 2];
         const ca = data[centerIdx + 3];
 
+        const protectionWeight = protectionMask ? protectionMask[centerIdx] / 255 : 1.0;
+
         // Is this pixel roughly skin-colored? (RGB skin heuristic in YCbCr/RGB)
-        // r > 60 && g > 40 && b > 20 && r > g && r > b && (r - g) > 10
         const isSkinLike = cr > 55 && cg > 35 && cr > cg && (cr - cb) > 10;
 
-        if (!isSkinLike || smoothing <= 0) {
+        if (!isSkinLike || smoothing <= 0 || protectionWeight < 0.05) {
           outData[centerIdx] = cr;
           outData[centerIdx + 1] = cg;
           outData[centerIdx + 2] = cb;
@@ -95,8 +133,8 @@ export class SkinEngine {
           const avgG = sumG / totalWeight;
           const avgB = sumB / totalWeight;
 
-          // Blend smoothed result with original based on smoothing intensity
-          const blend = smoothing * 0.85;
+          // Blend smoothed result with original based on smoothing intensity & anatomical mask
+          const blend = smoothing * 0.85 * protectionWeight;
           let finalR = cr * (1 - blend) + avgR * blend;
           let finalG = cg * (1 - blend) + avgG * blend;
           let finalB = cb * (1 - blend) + avgB * blend;
