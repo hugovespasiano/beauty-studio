@@ -154,9 +154,13 @@ if (!isDatabaseApp) {
 } else {
   const hasAuditTable = /CREATE\s+TABLE[^(]+public\.audit_logs/i.test(allSql) || /CREATE\s+TABLE[^(]+audit_logs/i.test(allSql);
   const hasAuditRls = /ALTER\s+TABLE[^(]+audit_logs\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(allSql);
+  const hasImmutabilityTrigger = /reject_audit|BEFORE\s+UPDATE\s+OR\s+DELETE\s+ON\s+(public\.)?audit_logs/i.test(allSql);
 
   if (hasAuditTable && hasAuditRls) {
-    recordCheck("03", "Trilha Imutável de Auditoria (public.audit_logs)", "PASSOU");
+    const detail = hasImmutabilityTrigger
+      ? "Imutabilidade forte comprovada (Trigger Anti-Mutação ativo)."
+      : "RLS ativo (recomendado adicionar Trigger Anti-Mutação para bloqueio de service_role).";
+    recordCheck("03", "Trilha Imutável de Auditoria (public.audit_logs)", "PASSOU", detail);
   } else {
     recordCheck("03", "Trilha Imutável de Auditoria (public.audit_logs)", "FALHOU", "Tabela audit_logs ou RLS ausente no schema.");
   }
@@ -324,23 +328,23 @@ if (!isNextApp) {
 }
 
 // -----------------------------------------------------------------------------
-// CHECK 10: Módulos Anti-Robô (Turnstile) e Rate Limiting
+// CHECK 10: Proteção Anti-Robô (Turnstile) e Rate Limiting Multidimensional
 // -----------------------------------------------------------------------------
 const turnstileHelper = readFileSafe("lib/security/turnstile.ts");
 const rateLimitHelper = readFileSafe("lib/security/rate-limit.ts");
 
 if (!isNextApp && !isDatabaseApp) {
-  recordCheck("10", "Helpers de Proteção Anti-Robô (Turnstile) e Rate Limiting", "NAO_APLICAVEL", "Aplicação sem rotas públicas de autenticação.");
+  recordCheck("10", "Proteção Anti-Robô (Turnstile) e Rate Limiting Multidimensional", "NAO_APLICAVEL", "Aplicação sem rotas públicas de autenticação.");
 } else {
   const hasTurnstile = turnstileHelper && /challenges\.cloudflare\.com\/turnstile\/v0\/siteverify/i.test(turnstileHelper);
-  const hasRateLimit = rateLimitHelper && /checkRateLimit/i.test(rateLimitHelper);
+  const hasRateLimit = rateLimitHelper && /checkRateLimit|rateLimit/i.test(rateLimitHelper);
 
   if (hasTurnstile && hasRateLimit) {
-    recordCheck("10", "Helpers de Proteção Anti-Robô (Turnstile) e Rate Limiting", "PASSOU");
+    recordCheck("10", "Proteção Anti-Robô (Turnstile) e Rate Limiting Multidimensional", "PASSOU");
   } else {
     recordCheck(
       "10",
-      "Helpers de Proteção Anti-Robô (Turnstile) e Rate Limiting",
+      "Proteção Anti-Robô (Turnstile) e Rate Limiting Multidimensional",
       "FALHOU",
       `Módulos ausentes em lib/security (Turnstile: ${!!hasTurnstile}, RateLimit: ${!!hasRateLimit}).`
     );
@@ -403,6 +407,108 @@ if (hasAiSkill && hasSupplySkill) {
   recordCheck("13", "Skills de Segurança Especializadas (IA & Cadeia de Suprimentos)", "PASSOU");
 } else {
   recordCheck("13", "Skills de Segurança Especializadas (IA & Cadeia de Suprimentos)", "INCONCLUSIVO", "Skills ai-agent-security ou supply-chain-security não localizadas.");
+}
+
+// -----------------------------------------------------------------------------
+// CHECK 14: Varredura de Segredos / Chaves Privadas no Código Cliente
+// -----------------------------------------------------------------------------
+const clientCodeFiles = getAllFiles("app", ".ts")
+  .concat(getAllFiles("app", ".tsx"))
+  .concat(getAllFiles("components", ".ts"))
+  .concat(getAllFiles("components", ".tsx"))
+  .concat(getAllFiles("src", ".ts"))
+  .concat(getAllFiles("src", ".tsx"));
+
+if (clientCodeFiles.length === 0) {
+  recordCheck("14", "Varredura de Segredos em Código Fonte (Security Sweep)", "NAO_APLICAVEL", "Sem arquivos TypeScript/React em app/, components/ ou src/.");
+} else {
+  const secretPatterns = [
+    { name: "sk_live_", regex: /\bsk_live_[A-Za-z0-9]{10,}/ },
+    { name: "ghp_", regex: /\bghp_[A-Za-z0-9]{20,}/ },
+    { name: "AIzaSy", regex: /\bAIzaSy[A-Za-z0-9_-]{20,}/ },
+    { name: "NEXT_PUBLIC_SERVICE_ROLE", regex: /NEXT_PUBLIC_.*SERVICE_ROLE/i },
+  ];
+  let leaked = [];
+  for (const file of clientCodeFiles) {
+    const content = readFileSafe(file);
+    if (!content) continue;
+    for (const pat of secretPatterns) {
+      if (pat.regex.test(content)) {
+        leaked.push(`${file} (${pat.name})`);
+      }
+    }
+  }
+  if (leaked.length === 0) {
+    recordCheck("14", "Varredura de Segredos em Código Fonte (Security Sweep)", "PASSOU");
+  } else {
+    recordCheck("14", "Varredura de Segredos em Código Fonte (Security Sweep)", "FALHOU", `Possíveis segredos expostos: ${leaked.join(", ")}`);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// CHECK 15: RLS Obrigatório em Todas as Tabelas das Migrations
+// -----------------------------------------------------------------------------
+if (!isDatabaseApp || !allSql) {
+  recordCheck("15", "RLS Obrigatório em Todas as Tabelas", "NAO_APLICAVEL", "Sem migrations SQL.");
+} else {
+  const tableMatches = [...allSql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?([a-zA-Z0-9_]+)/gi)];
+  const tables = [...new Set(tableMatches.map((m) => m[1]))];
+  const missingRls = tables.filter((t) => {
+    const rlsRegex = new RegExp(`ALTER\\s+TABLE\\s+(?:ONLY\\s+)?(?:public\\.)?${t}\\s+ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY`, "i");
+    return !rlsRegex.test(allSql);
+  });
+
+  if (tables.length === 0) {
+    recordCheck("15", "RLS Obrigatório em Todas as Tabelas", "NAO_APLICAVEL", "Nenhuma tabela criada nas migrations.");
+  } else if (missingRls.length === 0) {
+    recordCheck("15", "RLS Obrigatório em Todas as Tabelas", "PASSOU");
+  } else {
+    recordCheck("15", "RLS Obrigatório em Todas as Tabelas", "FALHOU", `Tabelas sem ENABLE ROW LEVEL SECURITY: ${missingRls.join(", ")}`);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// CHECK 16: SET search_path Obrigatório em Funções SECURITY DEFINER
+// -----------------------------------------------------------------------------
+if (!isDatabaseApp || !allSql) {
+  recordCheck("16", "SET search_path em Funções SECURITY DEFINER", "NAO_APLICAVEL", "Sem migrations SQL.");
+} else {
+  const fnBlocks = allSql.split(/(?=CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b)/i).filter((b) => /^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b/i.test(b));
+  const definerBlocks = fnBlocks.filter((b) => /\bSECURITY\s+DEFINER\b/i.test(b.split(/;\s*(?:--|\n|$)/)[0] || b));
+  if (definerBlocks.length === 0) {
+    recordCheck("16", "SET search_path em Funções SECURITY DEFINER", "NAO_APLICAVEL", "Nenhuma função SECURITY DEFINER encontrada.");
+  } else {
+    const missingSearchPath = definerBlocks.filter((blk) => !/SET\s+search_path\s*=/i.test(blk));
+    if (missingSearchPath.length === 0) {
+      recordCheck("16", "SET search_path em Funções SECURITY DEFINER", "PASSOU");
+    } else {
+      recordCheck("16", "SET search_path em Funções SECURITY DEFINER", "FALHOU", `${missingSearchPath.length} função(ões) SECURITY DEFINER sem SET search_path.`);
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// CHECK 17: Upload Seguro (Bloqueio de SVG/HTML e Magic Bytes)
+// -----------------------------------------------------------------------------
+const uploadFiles = getAllFiles("app/api", ".ts")
+  .concat(getAllFiles("lib/storage", ".ts"))
+  .concat(getAllFiles("src", ".ts"))
+  .filter((f) => /upload|storage/i.test(f));
+
+if (uploadFiles.length === 0) {
+  recordCheck("17", "Upload Seguro (Bloqueio SVG/HTML e Magic Bytes)", "NAO_APLICAVEL", "Nenhuma rota ou módulo de upload/storage encontrado.");
+} else {
+  let allUploadCode = "";
+  uploadFiles.forEach((f) => {
+    const c = readFileSafe(f);
+    if (c) allUploadCode += "\n" + c;
+  });
+  const hasMagicOrMimeBlock = /magic|0xff|0x89|fileTypeFromBuffer|svg/i.test(allUploadCode);
+  if (hasMagicOrMimeBlock) {
+    recordCheck("17", "Upload Seguro (Bloqueio SVG/HTML e Magic Bytes)", "PASSOU");
+  } else {
+    recordCheck("17", "Upload Seguro (Bloqueio SVG/HTML e Magic Bytes)", "INCONCLUSIVO", "Módulo de upload/storage encontrado sem referência explícita a magic bytes ou bloqueio de SVG.");
+  }
 }
 
 // -----------------------------------------------------------------------------

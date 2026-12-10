@@ -250,15 +250,72 @@ O React e o Next.js já aplicam escape automático para strings no JSX (`<div>{v
 
 ---
 
+### Diretriz 9 — Proteção Contra Abuso Automatizado Distribuído & Credential Stuffing
+
+Ataques modernos de autenticação não se limitam a um único atacante tentando adivinhar senhas de um único IP. Redes distribuídas de bots (*botnets*) utilizam milhares de IPs residenciais rotativos, onde cada nó executa apenas uma ou duas tentativas por e-mail, contornando completamente rate limiters ingênuos baseados na tupla única `(IP + e-mail)`.
+
+Toda aplicação com módulo de autenticação DEVE implementar uma arquitetura de proteção multidimensional em camadas:
+
+#### 1. Rate Limiting Multidimensional (Defesa em 3 Dimensões)
+O controle de vazão deve operar em três níveis independentes:
+
+* **Dimensão 1 — Origem (Por IP):**
+  - **Teto:** Máximo de 10 tentativas falhas em 15 minutos por IP.
+  - **Ação:** Bloqueio temporário da origem com HTTP `429 Too Many Requests` e cabeçalho `Retry-After`.
+* **Dimensão 2 — Alvo / Identificador de Conta (Proteção Anti-Stuffing com Privacidade):**
+  - **Teto:** Máximo de 5 tentativas falhas em 15 minutos para o mesmo identificador de conta, independentemente de quantos IPs diferentes originaram o tráfego.
+  - **Privacidade & LGPD:** É **TERMINANTEMENTE PROIBIDO** armazenar e-mails em texto puro como chaves no Redis ou logs de segurança. O identificador DEVE ser derivado via HMAC com segredo do servidor e normalização prévia:
+    ```typescript
+    import crypto from "crypto";
+
+    export function deriveAccountRateLimitKey(email: string): string {
+      const secret = process.env.RATE_LIMIT_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY!;
+      const normalizedEmail = email.trim().toLowerCase();
+      return crypto.createHmac("sha256", secret).update(normalizedEmail).digest("hex");
+    }
+    ```
+  - **Anti-DoS de Usuário Legítimo (Proibição de Bloqueio Cego de Conta):** O estouro deste limite **NUNCA DEVE BLOQUEAR A CONTA PERMANENTEMENTE** (o que entregaria um vetor de negação de serviço ao atacante). A resposta ao excesso de tentativas na conta DEVE ser o acionamento de um **desafio adaptativo compulsório via Cloudflare Turnstile** ou recusa temporária de novas tentativas anônimas para aquela chave (`429`), orientando o usuário a aguardar ou utilizar recuperação segura de senha.
+* **Dimensão 3 — Capacidade Global do Endpoint (Proteção de Infraestrutura):**
+  - Teto de vazão e concorrência no endpoint `/api/auth/*` para amortecer picos de volume que saturem os workers do Next.js ou conexões do Supabase. Deve operar com degradação suave e janelas deslizantes não-bloqueantes.
+
+#### 2. Respostas Uniformes & Prevenção Rigorosa de Enumeração de Usuários
+- **Supabase Auth com Proteção Ativada:** No painel do Supabase (`Authentication` $\rightarrow$ `Security`), a opção **Prevent user enumeration** DEVE estar habilitada.
+- **Resposta Idêntica para Erro de Credencial:** A API e a interface devem retornar rigorosamente a mesma mensagem de erro genérica e o mesmo status HTTP `401 Unauthorized` tanto para e-mails não cadastrados quanto para senhas incorretas:
+  ```json
+  { "error": "Credenciais inválidas. Verifique os dados informados e tente novamente." }
+  ```
+- **Proibição de Temporizadores Artificiais (`sleep`):** É terminantemente proibido utilizar atrasos artificiais com `setTimeout` ou `sleep()` na tentativa de mascarar diferenças de tempo. Em ataques com milhares de requisições simultâneas, reter sockets abertos causa exaustão de descritores de arquivo e derruba o servidor por DoS. O backend deve processar a requisição de forma limpa e assíncrona.
+
+#### 3. Prova de Humanidade Adaptativa (Cloudflare Turnstile) & Contingência
+- O widget Turnstile deve ser exibido em formulários de login e recuperação de senha.
+- **Validação no Servidor (`siteverify`):**
+  - Token inválido, adulterado ou ausente $\rightarrow$ Rejeição imediata (`400 Bad Request` ou `403 Forbidden`).
+  - Token expirado $\rightarrow$ Rejeição com instrução para revalidar o widget.
+- **Política de Contingência Externa:** Se a chamada para `https://challenges.cloudflare.com/turnstile/v0/siteverify` falhar por timeout de rede ou erro 5xx da Cloudflare:
+  - É proibido realizar *fail-open cego* (permitir autenticação automática sem prova de humanidade).
+  - O sistema deve registrar telemetria crítica no Sentry e responder com HTTP `503 Service Unavailable` e cabeçalho `Retry-After: 30`, informando ao cliente que o validador de acesso está temporariamente indisponível.
+
+#### 4. Política de MFA (Multi-Factor Authentication) para Contas Administrativas
+- **Contas de Privilégio Elevado (`admin`, `owner` de organização multi-tenant):**
+  - **MFA Compulsório:** Devem obrigatoriamente cadastrar e utilizar autenticação de dois fatores (TOTP via Google Authenticator, 1Password ou similar) através do módulo nativo do Supabase Auth.
+  - Acesso a painéis administrativos e rotas mutatórias sensíveis deve validar o nível de autenticação (AAL2 - Authenticator Assurance Level 2) no servidor via Middleware/RLS.
+- **Usuários Convidados / Comuns:**
+  - MFA incentivado, porém opcional, para não degradar a fricção de onboarding.
+
+---
+
 ## 3. Checklist do Security Auditor
 
 1. [ ] Rotas de login e recuperação de senha possuem rate limit ativo no servidor?
-2. [ ] Cookies de sessão contêm `HttpOnly`, `Secure` e `SameSite=Lax/Strict`?
-3. [ ] A API rejeita requisições com `Origin` não autorizado (whitelist de CORS)?
-4. [ ] A resposta HTTP inclui os 6 cabeçalhos de segurança canônicos (CSP, X-Frame-Options, HSTS, etc.)?
-5. [ ] O token do Cloudflare Turnstile é validado no backend via endpoint `siteverify`?
-6. [ ] Funções PostgreSQL dinâmicas (`EXECUTE format`) utilizam estritamente `%L` ou `USING`?
-7. [ ] Tentativas anormais de login disparam alerta de incidentes no Sentry?
-8. [ ] O código está livre de `dangerouslySetInnerHTML` não justificado e não sanitizado?
-9. [ ] Links externos com atributos dinâmicos são validados contra `javascript:`?
-10. [ ] Testes de XSS armazenado e refletido foram executados nos formulários públicos?
+2. [ ] Rate limiter de conta utiliza identificador derivado por `HMAC-SHA256(secret, email_normalizado)` e não e-mail puro?
+3. [ ] Respostas de autenticação são estritamente uniformes (`401`) sem revelar existência de conta e sem `sleep` artificial?
+4. [ ] Cookies de sessão contêm `HttpOnly`, `Secure` e `SameSite=Lax/Strict`?
+5. [ ] A API rejeita requisições com `Origin` não autorizado (whitelist de CORS)?
+6. [ ] A resposta HTTP inclui os 6 cabeçalhos de segurança canônicos (CSP, X-Frame-Options, HSTS, etc.)?
+7. [ ] O token do Cloudflare Turnstile é validado no backend via endpoint `siteverify` com contingência HTTP 503 documentada?
+8. [ ] Perfis administrativos (`admin`/`owner`) exigem MFA (TOTP) ativo no Supabase Auth?
+9. [ ] Funções PostgreSQL dinâmicas (`EXECUTE format`) utilizam estritamente `%L` ou `USING`?
+10. [ ] Tentativas anormais de login disparam alerta de incidentes no Sentry?
+11. [ ] O código está livre de `dangerouslySetInnerHTML` não justificado e não sanitizado?
+12. [ ] Links externos com atributos dinâmicos são validados contra `javascript:`?
+13. [ ] Testes de XSS armazenado e refletido foram executados nos formulários públicos?

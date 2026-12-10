@@ -115,7 +115,10 @@ O Auditor deve focar prioritariamente nos seguintes vetores:
   - Verificar se arquivos `.env`, `.env.local` e credenciais estão estritamente listados no `.gitignore`.
 
 ### 3.4 — Auditoria Profunda de RPCs e `SECURITY DEFINER`
-A inspeção de funções de banco com privilégios elevados deve avaliar obrigatoriamente os 8 vetores de auditoria definidos na Skill `access-control-testing`.
+A inspeção de funções de banco com privilégios elevados deve avaliar obrigatoriamente os 8 vetores de auditoria definidos na Skill `access-control-testing`:
+- **Prevenção Compulsória de Search Path Hijacking:** Toda função `SECURITY DEFINER` DEVE declarar expressamente `SET search_path = ''`. A ausência dessa declaração ou o uso de schemas permissivos constitui NÃO-CONFORMIDADE.
+- **Resolução de Schema Qualificada:** Todas as chamadas internas a tabelas, funções e tipos DEVEM ser estritamente qualificadas (ex: `public.profiles`, `auth.users()`, `extensions.uuid_generate_v4()`).
+- **Imutabilidade Real de Auditoria (`public.audit_logs`):** A tabela `audit_logs` deve conter trigger `BEFORE UPDATE OR DELETE` incondicional que aborte mutações, garantindo comportamento puramente append-only mesmo contra acessos administrativos com chave `service_role`.
 
 ### 3.5 — Sessões, Cookies e Tokens
 - Inspecionar ciclo de vida de tokens JWT, expiração, mecanismos de refresh e garantir que o logout invalide o estado no cliente.
@@ -206,8 +209,14 @@ O auditor deve auditar as dependências do projeto:
 - **Criptografia de Coluna:** Utilizar criptografia em repouso via extensão `pgcrypto` no PostgreSQL ou envelope de criptografia autenticada (AES-256-GCM) na camada de serviço antes da inserção no banco.
 - **Dados Pessoais Sensíveis (LGPD):** Dados sensíveis de saúde, biometria ou documentos fiscais devem ser protegidos com segregação de acesso e criptografia de coluna.
 
-### 3.14 — Rate Limiting Operacional & Anti-Brute Force (Skill `web-application-security`)
-- **Autenticação Blindada:** Endpoints de login (`/api/auth/login`) devem impor limite estrito de no máximo 5 tentativas falhas em 15 minutos por IP/usuário, respondendo `429 Too Many Requests` com cabeçalho `Retry-After`.
+### 3.14 — Rate Limiting Multidimensional, Anti-Stuffing & Privacidade (Skill `web-application-security`)
+- **Defesa em 3 Dimensões:** Endpoints de login (`/api/auth/login`) devem impor controle de vazão independente:
+  - *Origem:* Máximo de 10 tentativas falhas em 15 minutos por IP.
+  - *Conta / Anti-Stuffing:* Máximo de 5 tentativas falhas em 15 minutos por identificador derivado.
+  - *Global:* Proteção de capacidade e vazão no endpoint `/api/auth/*` com degradação suave.
+- **Privacidade & Derivação Criptográfica (LGPD):** É terminantemente proibido registrar ou usar e-mails em texto puro como chaves no Redis ou logs de rate limit. A chave de identificação DEVE ser gerada via `HMAC-SHA256(secret, email.trim().toLowerCase())`.
+- **Proibição de Bloqueio Cego de Conta:** O excesso de falhas em uma conta nunca deve bloqueá-la permanentemente (evitando ataques de negação de serviço contra usuários legítimos). Deve disparar desafio adaptativo obrigatório via Turnstile ou HTTP `429`.
+- **Respostas Uniformes Anti-Enumeração:** Respostas rigorosamente idênticas (`401 Unauthorized`) para usuário inexistente e senha incorreta. Proibição absoluta de temporizadores artificiais (`sleep`/`setTimeout`).
 - **Recuperação de Senha:** Máximo de 3 solicitações por hora por e-mail/IP para mitigar abusos contra o provedor de e-mail (Resend).
 - **Mutações Públicas:** Formulários de contato, cálculo de frete ou orçamentos devem limitar requisições a no máximo 10 req/min por IP.
 
@@ -228,9 +237,10 @@ O auditor deve auditar as dependências do projeto:
   - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` (HSTS).
   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
 
-### 3.17 — Validação de Turnstile no Servidor (`siteverify`)
+### 3.17 — Validação de Turnstile no Servidor (`siteverify`) & Contingência
 - **Backend-First Anti-Bot:** O backend NUNCA deve aceitar um formulário apenas pela presença do widget no frontend. O servidor deve despachar chamada `POST` para `https://challenges.cloudflare.com/turnstile/v0/siteverify`.
-- **Modo Fail-Closed:** Se a chave `CLOUDFLARE_TURNSTILE_SECRET_KEY` estiver ausente ou a resposta retornar `success: false`, rejeitar com `400 Bad Request`.
+- **Modo Fail-Closed:** Se a chave `CLOUDFLARE_TURNSTILE_SECRET_KEY` estiver ausente, ou o token for inválido, expirado ou forjado, rejeitar com `400 Bad Request` ou `403 Forbidden`.
+- **Contingência Externa:** Em caso de indisponibilidade ou timeout na API da Cloudflare, registrar erro no Sentry e responder com HTTP `503 Service Unavailable` e cabeçalho `Retry-After: 30`, impedindo bypass silencioso.
 
 ### 3.18 — SQL Injection em Funções Dinâmicas e RPCs
 - **Parâmetros Parametrizados:** PostgREST já parametriza queries comuns. Em funções personalizadas `SECURITY DEFINER` que executam SQL dinâmico (`EXECUTE`), é obrigatório o uso de `%L` (literal sanitizado) via `format()` ou parâmetros posicionais com `USING`.
@@ -239,6 +249,10 @@ O auditor deve auditar as dependências do projeto:
 ### 3.19 — Telemetria Ativa de Incidentes & Alertas de Segurança
 - **Alertas Vermelhos no Sentry:** Configuração de regras de alerta para picos de `401 Unauthorized` (mais de 10 em 5 minutos) e qualquer evento `403 Forbidden` associado a bypass de tenant.
 - **Registro Rastreável:** Erros de autorização devem registrar `auth.uid()`, `tenant_id` solicitado e IP de origem para auditoria forense.
+
+### 3.20 — MFA (Multi-Factor Authentication) Compulsório para Papéis Administrativos
+- **Enforcement no Servidor:** Usuários com privilégios `admin` ou `owner` em aplicações multi-tenant devem ter TOTP ativo no Supabase Auth.
+- **Verificação de AAL2:** Rotas e mutações administrativas devem inspecionar a garantia de autenticação (`aal === 'aal2'`) antes de autorizar alterações de configuração, exclusão de dados ou acessos sensíveis.
 
 ---
 
