@@ -33,7 +33,7 @@ Aplicativo de edição estética facial e corporal de alta precisão com process
 - **Painel Admin & Assinaturas (Asaas — PIX/Cartão):**
   - **Admin Master (Suporte):** acesso gratuito vitalício, controle total de usuárias, extensão/redução de dias de teste, bloqueio/desbloqueio e envio de link de pagamento.
   - **Admin Sócia / Gestora (Esposa):** acesso gratuito vitalício, gestão de convites e envio de link de pagamento Asaas, com trava permitindo conceder **até 7 dias grátis uma única vez por usuária**.
-- **Publicação nas Lojas & Fase 3:** projeto `ios/` (`npx cap add ios`), faturamento nativo nas lojas (Play Store / App Store) e avaliação de inpainting avançado (LaMa ONNX).
+- **Publicação nas Lojas & Fase 3:** projeto `ios/` (`npx cap add ios`), faturamento nativo nas lojas (Play Store / App Store) e avaliação de inpainting avançado (`LaMa ONNX`); para recorte de fundo, manter processamento gratuito *on-device* (`@mediapipe/tasks-vision` / `Transformers.js`), evitando bibliotecas AGPL-3.0 (`IMG.LY`) e reservando `BiRefNet` / `transparent-background` (MIT, Python) apenas se um dia houver API opcional em servidor.
 
 ---
 
